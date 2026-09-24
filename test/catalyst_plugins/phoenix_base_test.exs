@@ -25,7 +25,8 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
 
     actions = PhoenixBase.run(execution, opts)
 
-    assert {Actions.MixTask, phx_new_opts} = Enum.at(actions, 0)
+    assert {Actions.MixTask, phx_new_opts} = Enum.find(actions, &phx_new_action?/1)
+
     assert Keyword.get(phx_new_opts, :name) == "phx.new"
     args = Keyword.fetch!(phx_new_opts, :args)
 
@@ -52,7 +53,8 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
 
     actions = PhoenixBase.run(execution, opts)
 
-    assert {Actions.MixTask, phx_new_opts} = Enum.at(actions, 0)
+    assert {Actions.MixTask, phx_new_opts} = Enum.find(actions, &phx_new_action?/1)
+
     assert Keyword.get(phx_new_opts, :name) == "phx.new"
     ["my_app" | flags] = Keyword.fetch!(phx_new_opts, :args)
     assert flags == ["--no-install", "--no-ecto", "--module", "MyApp"]
@@ -66,7 +68,8 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
 
     actions = PhoenixBase.run(execution, opts)
 
-    assert {Actions.MixTask, phx_new_opts} = Enum.at(actions, 0)
+    assert {Actions.MixTask, phx_new_opts} = Enum.find(actions, &phx_new_action?/1)
+
     assert Keyword.get(phx_new_opts, :name) == "phx.new"
     args = Keyword.fetch!(phx_new_opts, :args)
     assert args == ["my_app", "--install", "--ecto"]
@@ -86,6 +89,22 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
     actions = PhoenixBase.run(execution, opts)
 
     assert actions == []
+  end
+
+  test "ensures the requested phx_new archive before scaffolding" do
+    execution =
+      test_execution("my_app", app_name: "My App", app_module: "MyApp", otp_app: :my_app)
+
+    actions = PhoenixBase.run(execution, phoenix: "1.8.1", flags: [install: false])
+
+    assert [
+             {Actions.Function,
+              [module: PhoenixBase, function: :ensure_phx_new!, args: ["1.8.1"]]},
+             {Actions.MixTask, phx_new_opts}
+             | _
+           ] = actions
+
+    assert Keyword.fetch!(phx_new_opts, :name) == "phx.new"
   end
 
   test "post_validate verifies phx.new/deps.get side effects in new mode" do
@@ -118,4 +137,7 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
 
     assert PhoenixBase.post_validate(execution, []) == []
   end
+
+  defp phx_new_action?({Actions.MixTask, opts}), do: Keyword.get(opts, :name) == "phx.new"
+  defp phx_new_action?(_action), do: false
 end
