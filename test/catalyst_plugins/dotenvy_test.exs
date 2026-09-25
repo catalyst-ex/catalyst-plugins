@@ -8,6 +8,7 @@ defmodule Catalyst.Plugins.DotenvyTest do
   alias Catalyst.Plugins.Dotenvy
   alias Catalyst.ValidationAction
 
+  @tag :capture_log
   test "applies dotenvy plugin actions and injects runtime config", %{app_path: app_path} do
     execution = test_execution(app_path)
     runtime_exs = Path.join([app_path, "config", "runtime.exs"])

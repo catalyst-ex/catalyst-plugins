@@ -7,6 +7,7 @@ defmodule Catalyst.Plugins.MailerTest do
   alias Catalyst.Actions
   alias Catalyst.Plugins.Mailer
 
+  @tag :capture_log
   test "applies mailer plugin actions end to end", %{app_path: app_path} do
     tmp_root = Path.dirname(app_path)
     app_dir = Path.basename(app_path)
@@ -61,6 +62,7 @@ defmodule Catalyst.Plugins.MailerTest do
     assert Keyword.get(deps_opts, :name) == "deps.get"
   end
 
+  @tag :capture_log
   test "uses normalized OTP app when display app_name has spaces", %{app_path: app_path} do
     tmp_root = Path.dirname(app_path)
     app_dir = Path.basename(app_path)

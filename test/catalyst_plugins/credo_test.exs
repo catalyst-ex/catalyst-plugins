@@ -8,6 +8,7 @@ defmodule Catalyst.Plugins.CredoTest do
   alias Catalyst.ValidationAction
   alias Catalyst.Plugins.Credo
 
+  @tag :capture_log
   test "applies credo plugin actions end to end", %{app_path: app_path} do
     execution = test_execution(app_path)
 

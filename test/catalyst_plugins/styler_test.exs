@@ -8,6 +8,7 @@ defmodule Catalyst.Plugins.StylerTest do
   alias Catalyst.Plugins.Styler
   alias Catalyst.ValidationAction
 
+  @tag :capture_log
   test "applies styler plugin actions end to end", %{app_path: app_path} do
     execution = test_execution(app_path)
 

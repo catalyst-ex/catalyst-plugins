@@ -9,6 +9,7 @@ defmodule Catalyst.Plugins.HammerTest do
   alias Catalyst.Plugins.Hammer
   alias Catalyst.ValidationAction
 
+  @tag :capture_log
   test "applies hammer plugin actions end to end", %{app_path: app_path} do
     execution = test_execution(app_path)
 
@@ -48,6 +49,7 @@ defmodule Catalyst.Plugins.HammerTest do
     assert Keyword.get(validation_opts, :args) == [execution]
   end
 
+  @tag :capture_log
   test "validate_rate_limiter_module! passes when generated file exists", %{app_path: app_path} do
     execution = test_execution(app_path)
 

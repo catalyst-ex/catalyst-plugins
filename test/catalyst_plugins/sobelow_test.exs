@@ -8,6 +8,7 @@ defmodule Catalyst.Plugins.SobelowTest do
   alias Catalyst.ValidationAction
   alias Catalyst.Plugins.Sobelow
 
+  @tag :capture_log
   test "applies sobelow plugin actions end to end", %{app_path: app_path} do
     execution = test_execution(app_path)
     gitignore = Path.join(app_path, ".gitignore")
