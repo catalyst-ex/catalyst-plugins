@@ -17,7 +17,15 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
 
     assert {Actions.MixTask, new_opts} = Enum.at(actions, 0)
     assert Keyword.get(new_opts, :name) == "new"
-    assert Keyword.get(new_opts, :args) == ["my_app", "--sup"]
+
+    assert Keyword.get(new_opts, :args) == [
+             "my_app",
+             "--module",
+             "MyApp",
+             "--app",
+             "my_app",
+             "--sup"
+           ]
 
     assert {Actions.MixTask, deps_opts} = Enum.at(actions, 1)
     assert Keyword.get(deps_opts, :name) == "deps.get"
@@ -38,8 +46,37 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
     # Verify --sup flag is missing
     assert {Actions.MixTask, new_opts} = Enum.at(actions, 0)
     assert Keyword.get(new_opts, :name) == "new"
-    assert Keyword.get(new_opts, :args) == ["simple_lib"]
+
+    assert Keyword.get(new_opts, :args) == [
+             "simple_lib",
+             "--module",
+             "MyApp",
+             "--app",
+             "my_app"
+           ]
+
     refute "--sup" in Keyword.get(new_opts, :args, [])
+  end
+
+  test "uses a nested module and OTP app from the app config" do
+    execution =
+      test_execution("sruplex_catalyst_plugins",
+        app_name: "Sruplex Catalyst Plugins",
+        app_module: Sruplex.CatalystPlugins,
+        otp_app: :sruplex_catalyst_plugins
+      )
+
+    actions = ElixirBase.run(execution, sup: false)
+
+    assert {Actions.MixTask, new_opts} = Enum.at(actions, 0)
+
+    assert Keyword.fetch!(new_opts, :args) == [
+             "sruplex_catalyst_plugins",
+             "--module",
+             "Sruplex.CatalystPlugins",
+             "--app",
+             "sruplex_catalyst_plugins"
+           ]
   end
 
   test "does not scaffold when targeting existing project" do

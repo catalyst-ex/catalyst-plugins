@@ -4,6 +4,7 @@ defmodule Catalyst.Plugins.ElixirBase do
 
   @impl true
   def opts_schema do
+    # Default to creating a supervision tree (--sup) unless explicitly disabled
     [sup: [type: :boolean, default: true]]
   end
 
@@ -12,13 +13,15 @@ defmodule Catalyst.Plugins.ElixirBase do
     if Execution.mode(execution) == :existing do
       []
     else
-      # Default to creating a supervision tree (--sup) unless explicitly disabled
       flags = if opts[:sup] == false, do: [], else: ["--sup"]
       app_path = Execution.app_path(execution)
       app_name = Execution.app_name(execution) || app_path
+      app_module = execution |> Execution.app_module() |> module_name()
+      otp_app = execution |> Execution.otp_app() |> Atom.to_string()
+      args = [app_path, "--module", app_module, "--app", otp_app] ++ flags
 
       [
-        {Actions.MixTask, name: "new", args: [app_path] ++ flags},
+        {Actions.MixTask, name: "new", args: args},
         {Actions.MixTask, name: "deps.get"},
         {Actions.AddFile,
          path: "README.md",
@@ -26,4 +29,7 @@ defmodule Catalyst.Plugins.ElixirBase do
       ]
     end
   end
+
+  defp module_name(module) when is_atom(module), do: inspect(module)
+  defp module_name(module) when is_binary(module), do: module
 end
