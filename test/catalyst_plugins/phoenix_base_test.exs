@@ -2,6 +2,7 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
   use Catalyst.TestSupport.ProjectCase, async: true
 
   alias Catalyst.Actions
+  alias Catalyst.Errors.PluginError
   alias Catalyst.Plugins.PhoenixBase
   alias Catalyst.ValidationAction
 
@@ -75,7 +76,7 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
     assert args == ["my_app", "--install", "--ecto"]
   end
 
-  test "does not scaffold when targeting existing project" do
+  test "rejects existing projects" do
     execution =
       test_execution("my_app",
         app_name: "My App",
@@ -86,9 +87,18 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
 
     opts = [flags: [install: false]]
 
-    actions = PhoenixBase.run(execution, opts)
+    error = assert_raise PluginError, fn -> PhoenixBase.run(execution, opts) end
 
-    assert actions == []
+    assert error.reason == :unsupported_mode
+
+    assert error.message ==
+             "Catalyst.Plugins.PhoenixBase only supports mode :new, got: :existing"
+
+    assert error.context == %{
+             plugin: PhoenixBase,
+             mode: :existing,
+             allowed_modes: [:new]
+           }
   end
 
   test "ensures the requested phx_new archive before scaffolding" do
@@ -126,7 +136,7 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
     assert Keyword.get(validation_opts, :args) == [execution]
   end
 
-  test "post_validate is empty in existing mode" do
+  test "post_validate rejects existing projects" do
     execution =
       test_execution("my_app",
         app_name: "My App",
@@ -135,7 +145,18 @@ defmodule Catalyst.Plugins.PhoenixBaseTest do
         mode: :existing
       )
 
-    assert PhoenixBase.post_validate(execution, []) == []
+    error = assert_raise PluginError, fn -> PhoenixBase.post_validate(execution, []) end
+
+    assert error.reason == :unsupported_mode
+
+    assert error.message ==
+             "Catalyst.Plugins.PhoenixBase only supports mode :new, got: :existing"
+
+    assert error.context == %{
+             plugin: PhoenixBase,
+             mode: :existing,
+             allowed_modes: [:new]
+           }
   end
 
   defp phx_new_action?({Actions.MixTask, opts}), do: Keyword.get(opts, :name) == "phx.new"

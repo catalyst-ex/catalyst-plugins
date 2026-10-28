@@ -2,6 +2,7 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
   use Catalyst.TestSupport.ProjectCase, async: true
   alias Catalyst.Plugins.ElixirBase
   alias Catalyst.Actions
+  alias Catalyst.Errors.PluginError
 
   test "generates a standard OTP application" do
     execution =
@@ -79,7 +80,7 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
            ]
   end
 
-  test "does not scaffold when targeting existing project" do
+  test "rejects existing projects" do
     execution =
       test_execution("my_app",
         app_name: "my_app",
@@ -88,8 +89,17 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
         mode: :existing
       )
 
-    actions = ElixirBase.run(execution)
+    error = assert_raise PluginError, fn -> ElixirBase.run(execution) end
 
-    assert actions == []
+    assert error.reason == :unsupported_mode
+
+    assert error.message ==
+             "Catalyst.Plugins.ElixirBase only supports mode :new, got: :existing"
+
+    assert error.context == %{
+             plugin: ElixirBase,
+             mode: :existing,
+             allowed_modes: [:new]
+           }
   end
 end

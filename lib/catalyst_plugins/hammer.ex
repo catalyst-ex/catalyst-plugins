@@ -38,10 +38,11 @@ defmodule Catalyst.Plugins.Hammer do
     rate_limiter_path = Execution.resolve_path(execution, "lib/rate_limit.ex")
 
     unless File.exists?(rate_limiter_path) do
-      raise PluginError,
-        reason: :rate_limiter_module_missing,
-        context: %{path: rate_limiter_path},
-        message: "Expected RateLimiter module file not found at #{rate_limiter_path}"
+      raise PluginError.exception(
+              reason: :rate_limiter_module_missing,
+              context: %{path: rate_limiter_path},
+              message: "Expected RateLimiter module file not found at #{rate_limiter_path}"
+            )
     end
 
     :ok
