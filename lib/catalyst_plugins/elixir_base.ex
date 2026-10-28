@@ -5,8 +5,11 @@ defmodule Catalyst.Plugins.ElixirBase do
 
   @impl true
   def opts_schema do
-    # Default to creating a supervision tree (--sup) unless explicitly disabled
-    [sup: [type: :boolean, default: true]]
+    [
+      sup: [type: :boolean, default: true],
+      version: [type: :string, default: "0.1.0"],
+      elixir: [type: :string, default: "~> 1.19"]
+    ]
   end
 
   @impl true
@@ -23,6 +26,14 @@ defmodule Catalyst.Plugins.ElixirBase do
 
       [
         {Actions.MixTask, name: "new", args: args},
+        {Actions.PatchFile,
+         path: "mix.exs",
+         target: {:keyword, :project, :version},
+         content: {:__block__, [], [Keyword.get(opts, :version, "0.1.0")]}},
+        {Actions.PatchFile,
+         path: "mix.exs",
+         target: {:keyword, :project, :elixir},
+         content: {:__block__, [], [Keyword.get(opts, :elixir, "~> 1.19")]}},
         {Actions.MixTask, name: "deps.get"},
         {Actions.AddFile,
          path: "README.md",
