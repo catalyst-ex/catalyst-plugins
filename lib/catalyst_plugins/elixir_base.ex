@@ -17,7 +17,7 @@ defmodule Catalyst.Plugins.ElixirBase do
     mode = Execution.mode(execution)
 
     if mode == :new do
-      flags = if opts[:sup] == false, do: [], else: ["--sup"]
+      flags = if Keyword.fetch!(opts, :sup), do: ["--sup"], else: []
       app_path = Execution.app_path(execution)
       app_name = Execution.app_name(execution) || app_path
       app_module = execution |> Execution.app_module() |> module_name()
@@ -29,11 +29,11 @@ defmodule Catalyst.Plugins.ElixirBase do
         {Actions.PatchFile,
          path: "mix.exs",
          target: {:keyword, :project, :version},
-         content: {:__block__, [], [Keyword.get(opts, :version, "0.1.0")]}},
+         content: {:__block__, [], [Keyword.fetch!(opts, :version)]}},
         {Actions.PatchFile,
          path: "mix.exs",
          target: {:keyword, :project, :elixir},
-         content: {:__block__, [], [Keyword.get(opts, :elixir, "~> 1.19")]}},
+         content: {:__block__, [], [Keyword.fetch!(opts, :elixir)]}},
         {Actions.MixTask, name: "deps.get"},
         {Actions.AddFile,
          path: "README.md",

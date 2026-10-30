@@ -3,12 +3,13 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
   alias Catalyst.Plugins.ElixirBase
   alias Catalyst.Actions
   alias Catalyst.Errors.PluginError
+  alias Catalyst.PluginOptionParser
 
   test "generates a standard OTP application" do
     execution =
       test_execution("my_app", app_name: "my_app", app_module: "MyApp", otp_app: :my_app)
 
-    actions = ElixirBase.run(execution)
+    actions = ElixirBase.run(execution, opts())
 
     assert Enum.map(actions, fn {mod, _opts} -> mod end) == [
              Actions.MixTask,
@@ -49,6 +50,7 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
   end
 
   @tag setup_project: true
+  @tag :capture_log
   test "configures generic Mix project metadata", %{app_path: app_path} do
     execution =
       test_execution(app_path,
@@ -58,7 +60,7 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
       )
 
     execution
-    |> ElixirBase.run(version: "2.3.4", elixir: "~> 1.18")
+    |> ElixirBase.run(opts(version: "2.3.4", elixir: "~> 1.18"))
     |> Enum.filter(&match?({Actions.PatchFile, _opts}, &1))
     |> Enum.each(&Actions.Executor.run(&1, execution))
 
@@ -71,7 +73,7 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
     execution =
       test_execution("simple_lib", app_name: "simple_lib", app_module: "MyApp", otp_app: :my_app)
 
-    actions = ElixirBase.run(execution, sup: false)
+    actions = ElixirBase.run(execution, opts(sup: false))
 
     # Verify --sup flag is missing
     assert {Actions.MixTask, new_opts} = Enum.at(actions, 0)
@@ -96,7 +98,7 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
         otp_app: :sruplex_catalyst_plugins
       )
 
-    actions = ElixirBase.run(execution, sup: false)
+    actions = ElixirBase.run(execution, opts(sup: false))
 
     assert {Actions.MixTask, new_opts} = Enum.at(actions, 0)
 
@@ -131,4 +133,6 @@ defmodule Catalyst.Plugins.ElixirBaseTest do
              allowed_modes: [:new]
            }
   end
+
+  defp opts(opts \\ []), do: PluginOptionParser.validate!(ElixirBase, opts, %{})
 end
