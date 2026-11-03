@@ -34,7 +34,7 @@ defmodule Catalyst.Plugins.Dotenvy do
   end
 
   def validate_runtime_config!(execution) do
-    runtime_path = Execution.resolve_path(execution, Path.join("config", "runtime.exs"))
+    runtime_path = Execution.resolve_path(execution, "config/runtime.exs")
 
     if File.exists?(runtime_path) do
       source = File.read!(runtime_path)
@@ -49,7 +49,7 @@ defmodule Catalyst.Plugins.Dotenvy do
   end
 
   def inject_runtime_config(execution) do
-    runtime_path = Execution.resolve_path(execution, Path.join("config", "runtime.exs"))
+    runtime_path = Execution.resolve_path(execution, "config/runtime.exs")
 
     if File.exists?(runtime_path) do
       source = File.read!(runtime_path)
