@@ -43,7 +43,9 @@ defmodule CatalystPlugins.MixProject do
 
   defp aliases do
     [
-      quality: ["format", "credo", "sobelow --exit low"]
+      quality: ["format", "credo", "sobelow --exit low"],
+      "registry.update": ["catalyst.registry lib/catalyst_plugins/*.ex"],
+      "registry.check": ["registry.update --check"],
     ]
   end
 
