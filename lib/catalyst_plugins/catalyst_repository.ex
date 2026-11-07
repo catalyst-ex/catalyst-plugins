@@ -1,9 +1,7 @@
 defmodule Catalyst.Plugins.CatalystRepository do
   use Catalyst.Plugin
 
-  alias Catalyst.Errors.PluginError
   alias Catalyst.Execution
-  alias Catalyst.Plugins.ElixirBase
 
   @default_catalyst_requirement ">= 1.0.0-beta.3 and < 2.0.0"
 
@@ -16,102 +14,30 @@ defmodule Catalyst.Plugins.CatalystRepository do
 
   @impl true
   def run(execution, opts \\ []) do
-    mode = Execution.mode(execution)
+    otp_app = Execution.otp_app(execution)
+    module_name = Execution.app_module_name(execution)
+    plugin_glob = "lib/#{otp_app}/plugins/*.ex"
 
-    if mode == :new do
-      case Enum.find(execution.plugin_runs, &(&1.plugin == ElixirBase)) do
-        nil ->
-          raise PluginError.exception(
-                  reason: :missing_elixir_base,
-                  context: %{plugin: __MODULE__, required_plugin: ElixirBase},
-                  message: "#{inspect(__MODULE__)} must be listed after #{inspect(ElixirBase)}"
-                )
-
-        %{opts: opts} ->
-          if Keyword.fetch!(opts, :sup) do
-            raise PluginError.exception(
-                    reason: :invalid_elixir_base_options,
-                    context: %{
-                      plugin: __MODULE__,
-                      required_plugin: ElixirBase,
-                      required_opts: [sup: false],
-                      opts: opts
-                    },
-                    message:
-                      "#{inspect(__MODULE__)} requires #{inspect(ElixirBase)} with sup: false"
-                  )
-          end
+    catalyst_dependency =
+      case Keyword.fetch!(opts, :catalyst) do
+        requirement when is_binary(requirement) -> {:catalyst, requirement}
+        dependency_opts when is_list(dependency_opts) -> {:catalyst, dependency_opts}
       end
 
-      app_name = Execution.app_name(execution)
-      app_path = Execution.app_path(execution)
-      app_module = Execution.app_module(execution)
-      otp_app = Execution.otp_app(execution)
-      module_name = if is_atom(app_module), do: inspect(app_module), else: app_module
-      module_path = Macro.underscore(module_name)
-
-      catalyst_dependency =
-        case Keyword.fetch!(opts, :catalyst) do
-          requirement when is_binary(requirement) -> {:catalyst, requirement}
-          dependency_opts when is_list(dependency_opts) -> {:catalyst, dependency_opts}
-        end
-
-      aliases_function = """
-      defp aliases do
-        registry = fn args ->
-          case Path.wildcard(#{inspect("lib/#{module_path}/**/*.ex")}) do
-            [] ->
-              Mix.raise("No Catalyst plugins found under #{module_path}")
-
-            plugin_files ->
-              Mix.Task.run("catalyst.registry", ["--out", "registry.json" | args] ++ plugin_files)
-          end
-        end
-
-        [
-          registry: registry,
-          "registry.check": fn args -> registry.(["--check" | args]) end
-        ]
-      end
-      """
-
-      assigns = %{
-        app: otp_app,
-        app_name: app_name,
-        module_name: module_name,
-        module_path: module_path,
-        repository_path: Path.basename(app_path)
-      }
-
+    readme_actions(execution) ++
       [
-        {Actions.DeleteFile,
-         path: Execution.resolve_path(execution, Path.join("lib", "#{module_path}.ex"))},
-        {Actions.DeleteFile,
-         path: Execution.resolve_path(execution, Path.join("test", "#{module_path}_test.exs"))},
+        {Actions.AddFile,
+         path: "lib/#{otp_app}/plugins/hello.ex", content: plugin_template(module_name)},
         {Actions.PatchFile,
          path: "mix.exs", target: :deps, content: Macro.escape(catalyst_dependency)},
-        {Actions.PatchFile,
-         path: "mix.exs", target: {:keyword, :project, :aliases}, content: {:aliases, [], []}},
-        {Actions.PatchFile,
-         path: "mix.exs", target: :defmodule, content: Code.string_to_quoted!(aliases_function)},
-        {Actions.AddFile, path: "README.md", content: render_template("README.md.eex", assigns)},
-        {Actions.AddFile,
-         path: ".formatter.exs",
-         content: """
-         [
-           inputs: ["{mix,.formatter}.exs", "{config,lib,test}/**/*.{ex,exs}"]
-         ]
-         """},
-        {Actions.AddFile, path: Path.join(["lib", module_path, ".gitkeep"]), content: ""},
-        {Actions.AddFile, path: Path.join(["test", module_path, ".gitkeep"]), content: ""},
+        {Actions.AddAlias,
+         key: :"registry.update",
+         commands: ["catalyst.registry --out registry.json #{plugin_glob}"]},
+        {Actions.AddAlias,
+         key: :"registry.check",
+         commands: ["catalyst.registry --check --out registry.json #{plugin_glob}"]},
         {Actions.MixTask, name: "deps.get"}
       ]
-    else
-      raise PluginError.exception(
-              reason: :unsupported_mode,
-              context: %{plugin: __MODULE__, mode: mode, allowed_modes: [:new]}
-            )
-    end
   end
 
   @impl true
@@ -124,9 +50,64 @@ defmodule Catalyst.Plugins.CatalystRepository do
     ]
   end
 
-  defp render_template(filename, assigns) do
-    :catalyst_plugins
-    |> Application.app_dir(["priv", "templates", "catalyst_repository", filename])
-    |> EEx.eval_file(assigns: Map.to_list(assigns))
+  defp readme_actions(execution) do
+    otp_app = Execution.otp_app(execution)
+    repository_path = execution |> Execution.app_path() |> Path.basename()
+
+    readme = """
+    # #{Execution.app_name(execution)}
+
+    ## Adding plugins
+
+    A new plugin has been scaffolded under `lib/#{otp_app}/plugins/hello.ex`.
+    Start by editing it or creating a new plugin.
+
+    ## Registry
+
+    Generate `registry.json` after adding or changing a plugin:
+
+    ```sh
+    mix registry.update
+    ```
+
+    ## Local testing
+
+    Point Catalyst at your local plugin repo by adding it in `.catalyst.exs`:
+
+    ```elixir
+    [
+      registries: ["../#{repository_path}/registry.json"],
+      sources: [#{otp_app}: [path: "../#{repository_path}"]]
+    ]
+    ```
+    """
+
+    if Execution.mode(execution) == :new do
+      [{Actions.AddFile, path: "README.md", content: readme}]
+    else
+      []
+    end
+  end
+
+  defp plugin_template(module_name) do
+    """
+    defmodule #{module_name}.Plugins.Hello do
+      use Catalyst.Plugin
+
+      @impl true
+      def opts_schema do
+        [name: [type: :string, default: "user"]]
+      end
+
+      @impl true
+      def run(_execution, opts) do
+        [
+          {Actions.Function, module: __MODULE__, function: :print_name, args: [opts]}
+        ]
+      end
+
+      def print_name([name: name]), do: IO.puts("Hello \#{name}!")
+    end
+    """
   end
 end
