@@ -6,18 +6,23 @@ defmodule Catalyst.Plugins.Hammer do
   @impl true
   def run(execution, _opts \\ []) do
     module = Module.concat([Execution.app_module(execution), "RateLimiter"])
+    otp_app = Execution.otp_app(execution)
+    rate_limiter_path = "lib/#{otp_app}/rate_limiter.ex"
 
     [
-      {Actions.AddDependency, name: :hammer, version: "~> 0.7.0", opts: []},
+      {Actions.AddDependency, name: :hammer, version: "~> 7.5", opts: []},
       {Actions.AddFile,
-       path: "lib/rate_limit.ex",
+       path: rate_limiter_path,
        content: """
-       defmodule #{module} do
-         use Hammer,
-           backend: {Hammer.Backend.ETS, [expiry_ms: 60_000 * 60, cleanup_interval_ms: 60_000]},
-           rate_limit: {100, :minute}
+       defmodule #{inspect(module)} do
+         use Hammer, backend: :ets
        end
        """},
+      {Actions.PatchFile,
+       path: "lib/#{otp_app}/application.ex",
+       target: {:assign, :children},
+       content: module,
+       position: :end},
       {Actions.MixTask, name: "deps.get"}
     ]
   end
@@ -35,7 +40,8 @@ defmodule Catalyst.Plugins.Hammer do
   end
 
   def validate_rate_limiter_module!(execution) do
-    rate_limiter_path = Execution.resolve_path(execution, "lib/rate_limit.ex")
+    rate_limiter_path =
+      Execution.resolve_path(execution, "lib/#{Execution.otp_app(execution)}/rate_limiter.ex")
 
     unless File.exists?(rate_limiter_path) do
       raise PluginError.exception(

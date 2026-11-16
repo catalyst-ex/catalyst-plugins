@@ -12,6 +12,20 @@ defmodule Catalyst.Plugins.HammerTest do
   @tag :capture_log
   test "applies hammer plugin actions end to end", %{app_path: app_path} do
     execution = test_execution(app_path)
+    application_path = Path.join([app_path, "lib", "tmp", "application.ex"])
+
+    File.mkdir_p!(Path.dirname(application_path))
+
+    File.write!(application_path, """
+    defmodule Tmp.Application do
+      use Application
+
+      def start(_type, _args) do
+        children = []
+        Supervisor.start_link(children, strategy: :one_for_one)
+      end
+    end
+    """)
 
     actions = Hammer.run(execution)
 
@@ -24,12 +38,13 @@ defmodule Catalyst.Plugins.HammerTest do
     end)
 
     mix_source = File.read!(Path.join(app_path, "mix.exs"))
-    rate_limiter_source = File.read!(Path.join([app_path, "lib", "rate_limit.ex"]))
+    rate_limiter_source = File.read!(Path.join([app_path, "lib", "tmp", "rate_limiter.ex"]))
+    application_source = File.read!(application_path)
 
-    assert mix_source =~ ~s({:hammer, "~> 0.7.0"})
-    assert rate_limiter_source =~ "defmodule Elixir.Tmp.RateLimiter do"
-    assert rate_limiter_source =~ "use Hammer"
-    assert rate_limiter_source =~ "rate_limit: {100, :minute}"
+    assert mix_source =~ ~s({:hammer, "~> 7.5"})
+    assert rate_limiter_source =~ "defmodule Tmp.RateLimiter do"
+    assert rate_limiter_source =~ "use Hammer, backend: :ets"
+    assert application_source =~ "Tmp.RateLimiter"
 
     assert {Actions.MixTask, deps_opts} = Enum.find(actions, &match?({Actions.MixTask, _}, &1))
     assert Keyword.get(deps_opts, :name) == "deps.get"
@@ -56,7 +71,7 @@ defmodule Catalyst.Plugins.HammerTest do
     Executor.run(
       {
         Actions.AddFile,
-        path: "lib/rate_limit.ex", content: "defmodule Tmp.RateLimiter do\nend\n"
+        path: "lib/tmp/rate_limiter.ex", content: "defmodule Tmp.RateLimiter do\nend\n"
       },
       execution
     )
