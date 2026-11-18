@@ -10,9 +10,8 @@ defmodule Catalyst.Plugins.Sentry do
 
     [
       # Dependency
-      {Actions.AddDependency, name: :sentry, version: "~> 13.2.0"},
-      {Actions.AddDependency, name: :jason, version: "~> 1.1"},
-      {Actions.AddDependency, name: :hackney, version: "~> 1.8"},
+      {Actions.AddDependency, name: :sentry, version: "~> 13.2"},
+      {Actions.AddDependency, name: :finch, version: "~> 0.21"},
       {Actions.PatchFile,
        path: endpoint_path,
        target: :defmodule,
