@@ -35,7 +35,7 @@ defmodule Catalyst.Plugins.MailerTest do
     end)
 
     mix_source = File.read!(Path.join(app_path, "mix.exs"))
-    config_source = File.read!(Path.join(app_path, "config/config.exs"))
+    config = Config.Reader.read!(Path.join(app_path, "config/config.exs"))
     mailer_source = File.read!(Path.join([app_path, "lib", app_dir <> "_mailer", "mailer.ex"]))
     email_source = File.read!(Path.join([app_path, "lib", app_dir <> "_mailer", "email.ex"]))
 
@@ -45,9 +45,8 @@ defmodule Catalyst.Plugins.MailerTest do
       )
 
     assert mix_source =~ ~s({:swoosh, "~> 1.16"})
-    assert config_source =~ "config(:my_app, MyApp.Mailer"
-    assert config_source =~ "adapter: Swoosh.Adapters.Local"
-    assert config_source =~ "config(:swoosh, :api_client, false)"
+    assert config[:my_app][MyApp.Mailer][:adapter] == Swoosh.Adapters.Local
+    assert config[:swoosh][:api_client] == false
     assert mailer_source =~ "defmodule MyApp.Mailer do"
     assert mailer_source =~ "use Swoosh.Mailer, otp_app: :my_app"
     assert email_source =~ "use MyAppWeb, :verified_routes"
@@ -89,11 +88,11 @@ defmodule Catalyst.Plugins.MailerTest do
       end)
     end)
 
-    config_source = File.read!(Path.join(app_path, "config/config.exs"))
+    config = Config.Reader.read!(Path.join(app_path, "config/config.exs"))
     mailer_path = Path.join([app_path, "lib", app_dir <> "_mailer", "mailer.ex"])
 
-    assert config_source =~ "config(:my_app, MyApp.Mailer"
-    refute config_source =~ ~s(config(:"My App", MyApp.Mailer")
+    assert config[:my_app][MyApp.Mailer][:adapter] == Swoosh.Adapters.Local
+    refute Keyword.has_key?(config, :"My App")
     assert File.exists?(mailer_path)
     refute File.exists?(Path.join([app_path, "lib", "My App", "mailer.ex"]))
   end
