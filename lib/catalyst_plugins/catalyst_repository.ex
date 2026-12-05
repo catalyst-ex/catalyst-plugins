@@ -106,7 +106,7 @@ defmodule Catalyst.Plugins.CatalystRepository do
         ]
       end
 
-      def print_name([name: name]), do: IO.puts("Hello \#{name}!")
+      def print_name(name: name), do: IO.puts("Hello \#{name}!")
     end
     """
   end

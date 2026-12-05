@@ -60,7 +60,7 @@ defmodule Catalyst.Plugins.CatalystRepositoryTest do
     assert hello_source =~ "{Actions.Function,"
     assert hello_source =~ "function: :print_name"
     assert hello_source =~ "args: [opts]"
-    assert hello_source =~ ~S|def print_name([name: name]), do: IO.puts("Hello #{name}!")|
+    assert hello_source == IO.iodata_to_binary([Code.format_string!(hello_source), "\n"])
 
     [{hello_module, _bytecode}] = Code.compile_string(hello_source)
 
